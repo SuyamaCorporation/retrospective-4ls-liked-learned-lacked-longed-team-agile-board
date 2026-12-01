@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>レトロスペクティブ 4Ls アジャイルボード</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .card-enter { animation: cardIn 0.2s ease-out; }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .sticky-note {
+      background: linear-gradient(135deg, #fff9c4 0%, #fff176 100%);
+    }
+    .sticky-liked   { background: linear-gradient(135deg, #d4edda 0%, #a8d8a8 100%); }
+    .sticky-learned { background: linear-gradient(135deg, #cce5ff 0%, #9ec8ff 100%); }
+    .sticky-lacked  { background: linear-gradient(135deg, #f8d7da 0%, #f5a3a8 100%); }
+    .sticky-longed  { background: linear-gradient(135deg, #fff3cd 0%, #ffd966 100%); }
+    textarea:focus { outline: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-100 font-sans">
+
+<!-- Header -->
+<header class="bg-white shadow-sm sticky top-0 z-30">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between flex-wrap gap-3">
+    <div class="flex items-center gap-3">
+      <span class="text-2xl font-bold text-gray-800">🔄 Retrospective 4Ls</span>
+      <span class="text-sm text-gray-500 hidden sm:inline">スプリント振り返りボード</span>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <input
+        id="sprintLabel"
+        type="text"
+        value="Sprint 1"
+        maxlength="40"
+        aria-label="スプリント名"
+        class="border border-gray-300 rounded px-3 py-1.5 text-sm text-gray-700 w-28 focus:ring-2 focus:ring-indigo-300"
+      />
+      <button
+        id="clearBtn"
+        aria-label="全カードを削除する"
+        class="bg-red-50 border border-red-300 text-red-600 text-sm px-3 py-1.5 rounded hover:bg-red-100 transition"
+      >全削除</button>
+      <button
+        id="exportBtn"
+        aria-label="テキスト形式でエクスポートする"
+        class="bg-indigo-600 text-white text-sm px-4 py-1.5 rounded hover:bg-indigo-700 transition"
+      >📤 エクスポート</button>
+    </div>
+  </div>
+</header>
+
+<!-- Board -->
+<main class="max-w-7xl mx-auto px-4 py-6">
+  <div id="board" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+
+    <!-- Liked -->
+    <section aria-label="Liked（よかったこと）" class="flex flex-col min-h-96">
+      <div class="flex items-center gap-2 mb-3 px-1">
+        <span class="w-3 h-3 rounded-full bg-green-500 inline-block"></span>
+        <h2 class="font-bold text-gray-800 text-base">👍 Liked</h2>
+        <span class="text-xs text-gray-500">よかったこと</span>
+        <span id="count-liked" class="ml-auto bg-green-100 text-green-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+      </div>
+      <div id="col-liked" class="flex-1 space-y-3 min-h-24 p-3 rounded-xl bg-green-50 border-2 border-dashed border-green-200"></div>
+      <div class="mt-3">
+        <form class="add-form" data-col="liked" aria-label="Likedカード追加フォーム">
+          <textarea
+            class="add-input w-full border border-green-300 rounded-lg p-2 text-sm resize-none focus:ring-2 focus:ring-green-300 bg-white"
+            rows="2"
+            maxlength="300"
+            placeholder="よかったことを入力…"
+            aria-label="Liked カード内容"
+          ></textarea>
+          <button type="submit" class="mt-1 w-full bg-green-500 hover:bg-green-600 text-white text-sm py-1.5 rounded-lg transition">＋ 追加</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Learned -->
+    <section aria-label="Learned（学んだこと）" class="flex flex-col min-h-96">
+      <div class="flex items-center gap-2 mb-3 px-1">
+        <span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>
+        <h2 class="font-bold text-gray-800 text-base">📚 Learned</h2>
+        <span class="text-xs text-gray-500">学んだこと</span>
+        <span id="count-learned" class="ml-auto bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+      </div>
+      <div id="col-learned" class="flex-1 space-y-3 min-h-24 p-3 rounded-xl bg-blue-50 border-2 border-dashed border-blue-200"></div>
+      <div class="mt-3">
+        <form class="add-form" data-col="learned" aria-label="Learnedカード追加フォーム">
+          <textarea
+            class="add-input w-full border border-blue-300 rounded-lg p-2 text-sm resize-none focus:ring-2 focus:ring-blue-300 bg-white"
+            rows="2"
+            maxlength="300"
+            placeholder="学んだことを入力…"
+            aria-label="Learned カード内容"
+          ></textarea>
+          <button type="submit" class="mt-1 w-full bg-blue-500 hover:bg-blue-600 text-white text-sm py-1.5 rounded-lg transition">＋ 追加</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Lacked -->
+    <section aria-label="Lacked（足りなかったこと）" class="flex flex-col min-h-96">
+      <div class="flex items-center gap-2 mb-3 px-1">
+        <span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span>
+        <h2 class="font-bold text-gray-800 text-base">⚠️ Lacked</h2>
+        <span class="text-xs text-gray-500">足りなかったこと</span>
+        <span id="count-lacked" class="ml-auto bg-red-100 text-red-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+      </div>
+      <div id="col-lacked" class="flex-1 space-y-3 min-h-24 p-3 rounded-xl bg-red-50 border-2 border-dashed border-red-200"></div>
+      <div class="mt-3">
+        <form class="add-form" data-col="lacked" aria-label="Lackedカード追加フォーム">
+          <textarea
+            class="add-input w-full border border-red-300 rounded-lg p-2 text-sm resize-none focus:ring-2 focus:ring-red-300 bg-white"
+            rows="2"
+            maxlength="300"
+            placeholder="足りなかったことを入力…"
+            aria-label="Lacked カード内容"
+          ></textarea>
+          <button type="submit" class="mt-1 w-full bg-red-500 hover:bg-red-600 text-white text-sm py-1.5 rounded-lg transition">＋ 追加</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Longed For -->
+    <section aria-label="Longed For（望んでいること）" class="flex flex-col min-h-96">
+      <div class="flex items-center gap-2 mb-3 px-1">
+        <span class="w-3 h-3 rounded-full bg-yellow-500 inline-block"></span>
+        <h2 class="font-bold text-gray-800 text-base">💡 Longed For</h2>
+        <span class="text-xs text-gray-500">望んでいること</span>
+        <span id="count-longed" class="ml-auto bg-yellow-100 text-yellow-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+      </div>
+      <div id="col-longed" class="flex-1 space-y-3 min-h-24 p-3 rounded-xl bg-yellow-50 border-2 border-dashed border-yellow-200"></div>
+      <div class="mt-3">
+        <form class="add-form" data-col="longed" aria-label="Longed Forカード追加フォーム">
+          <textarea
+            class="add-input w-full border border-yellow-400 rounded-lg p-2 text-sm resize-none focus:ring-2 focus:ring-yellow-300 bg-white"
+            rows="2"
+            maxlength="300"
+            placeholder="望んでいることを入力…"
+            aria-label="Longed For カード内容"
+          ></textarea>
+          <button type="submit" class="mt-1 w-full bg-yellow-500 hover:bg-yellow-600 text-white text-sm py-1.5 rounded-lg transition">＋ 追加</button>
+        </form>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- Export Modal -->
+<div id="exportModal" role="dialog" aria-modal="true" aria-label="エクスポートモーダル" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 flex flex-col gap-4">
+    <div class="flex justify-between items-center">
+      <h3 class="text-lg font-bold text-gray-800">📤 エクスポート</h3>
+      <button id="closeModal" aria-label="モーダルを閉じる" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
+    </div>
+    <textarea
+      id="exportText"
+      readonly
+      aria-label="エクスポートテキスト"
+      class="w-full h-72 border border-gray-300 rounded-lg p-3 text-sm font-mono resize-none focus:ring-2 focus:ring-indigo-300"
+    ></textarea>
+    <div class="flex gap-3 justify-end">
+      <button id="copyExport" aria-label="テキストをクリップボードにコピー" class="bg-indigo-600 text-white px-5 py-2 rounded-lg hover:bg-indigo-700 transition text-sm">📋 コピー</button>
+      <button id="closeModal2" aria-label="モーダルを閉じる" class="bg-gray-100 text-gray-700 px-5 py-2 rounded-lg hover:bg-gray-200 transition text-sm">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-6 right-6 bg-gray-800 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg z-50 transition-all"></div>
+
+<script>
+  'use strict';
+
+  const STORAGE_KEY = 'retro4ls_v1';
+  const COLS = ['liked', 'learned', 'lacked', 'longed'];
+  const COL_LABELS = {
+    liked:   '👍 Liked（よかったこと）',
+    learned: '📚 Learned（学んだこと）',
+    lacked:  '⚠️ Lacked（足りなかったこと）',
+    longed:  '💡 Longed For（望んでいること）',
+  };
+  const STICKY_CLS = {
+    liked:   'sticky-liked',
+    learned: 'sticky-learned',
+    lacked:  'sticky-lacked',
+    longed:  'sticky-longed',
+  };
+
+  // ── State ──
+  let state = { sprint: 'Sprint 1', cards: { liked: [], learned: [], lacked: [], longed: [] } };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) state = JSON.parse(raw);
+    } catch {}
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // ── Render ──
+  function renderCol(col) {
+    const container = document.getElementById('col-' + col);
+    container.textContent = '';
+    state.cards[col].forEach((card, idx) => {
+      const div = document.createElement('div');
+      div.className = `${STICKY_CLS[col]} card-enter rounded-lg shadow p-3 relative group`;
+      div.setAttribute('role', 'article');
+      div.setAttribute('aria-label', `${COL_LABELS[col]} カード: ${card.text}`);
+
+      const p = document.createElement('p');
+      p.className = 'text-sm text-gray-800 pr-6 whitespace-pre-wrap break-words';
+      p.textContent = card.text;
+
+      const time = document.createElement('span');
+      time.className = 'block text-xs text-gray-500 mt-1';
+      time.textContent = card.ts;
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition text-gray-400 hover:text-red-500 text-lg leading-none';
+      delBtn.setAttribute('aria-label', `カード「${card.text.slice(0,20)}」を削除`);
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', () => removeCard(col, idx));
+
+      div.appendChild(p);
+      div.appendChild(time);
+      div.appendChild(delBtn);
+      container.appendChild(div);
+    });
+    document.getElementById('count-' + col).textContent = state.cards[col].length;
+  }
+
+  function renderAll() {
+    document.getElementById('sprintLabel').value = state.sprint;
+    COLS.forEach(renderCol);
+  }
+
+  // ── Card ops ──
+  function addCard(col, text) {
+    if (!text.trim()) return;
+    const now = new Date();
+    const ts = now.toLocaleString('ja-JP', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    state.cards[col].unshift({ text: text.trim(), ts });
+    saveState();
+    renderCol(col);
+    showToast('カードを追加しました');
+  }
+
+  function removeCard(col, idx) {
+    state.cards[col].splice(idx, 1);
+    saveState();
+    renderCol(col);
+    showToast('カードを削除しました');
+  }
+
+  // ── Forms ──
+  document.querySelectorAll('.add-form').forEach(form => {
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const col = form.dataset.col;
+      const input = form.querySelector('.add-input');
+      addCard(col, input.value);
+      input.value = '';
+      input.focus();
+    });
+    // Ctrl+Enter submit
+    form.querySelector('.add-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        form.dispatchEvent(new Event('submit'));
+      }
+    });
+  });
+
+  // ── Sprint label ──
+  document.getElementById('sprintLabel').addEventListener('change', e => {
+    state.sprint = e.target.value;
+    saveState();
+  });
+
+  // ── Clear all ──
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (!confirm('全カードを削除しますか？この操作は元に戻せません。')) return;
+    state.cards = { liked: [], learned: [], lacked: [], longed: [] };
+    saveState();
+    renderAll();
+    showToast('全カードを削除しました');
+  });
+
+  // ── Export ──
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    let txt = `# ${state.sprint} Retrospective 4Ls\n生成日時: ${new Date().toLocaleString('ja-JP')}\n\n`;
+    COLS.forEach(col => {
+      txt += `## ${COL_LABELS[col]}\n`;
+      if (state.cards[col].length === 0) {
+        txt += '（カードなし）\n';
+      } else {
+        state.cards[col].forEach((c, i) => {
+          txt += `${i + 1}. ${c.text}  [${c.ts}]\n`;
+        });
+      }
+      txt += '\n';
+    });
+    document.getElementById('exportText').value = txt;
+    document.getElementById('exportModal').classList.remove('hidden');
+    document.getElementById('exportText').focus();
+  });
+
+  document.getElementById('copyExport').addEventListener('click', () => {
+    const txt = document.getElementById('exportText').value;
+    navigator.clipboard.writeText(txt).then(() => showToast('クリップボードにコピーしました'));
+  });
+
+  ['closeModal', 'closeModal2'].forEach(id => {
+    document.getElementById(id).addEventListener('click', () => {
+      document.getElementById('exportModal').classList.add('hidden');
+    });
+  });
+
+  document.getElementById('exportModal').addEventListener('click', e => {
+    if (e.target === document.getElementById('exportModal')) {
+      document.getElementById('exportModal').classList.add('hidden');
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('exportModal').classList.add('hidden');
+  });
+
+  // ── Toast ──
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('hidden'), 2000);
+  }
+
+  // ── Init ──
+  loadState();
+  renderAll();
+</script>
+</body>
+</html>
